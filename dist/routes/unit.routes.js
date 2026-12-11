@@ -1,0 +1,20 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const unit_controller_js_1 = require("../controllers/unit.controller.js");
+const auth_middleware_js_1 = require("../middlewares/auth.middleware.js");
+const rbac_middleware_js_1 = require("../middlewares/rbac.middleware.js");
+const validate_middleware_js_1 = require("../middlewares/validate.middleware.js");
+const property_validator_js_1 = require("../validators/property.validator.js");
+const router = (0, express_1.Router)();
+router.use(auth_middleware_js_1.authenticateToken);
+router.get('/', (0, rbac_middleware_js_1.requirePermission)('canViewProperties'), unit_controller_js_1.UnitController.list);
+router.get('/types', unit_controller_js_1.UnitController.getTypes);
+router.post('/types', unit_controller_js_1.UnitController.addType);
+router.delete('/types/:name', unit_controller_js_1.UnitController.removeType);
+router.get('/:id(\\d+)', (0, rbac_middleware_js_1.requirePermission)('canViewProperties'), unit_controller_js_1.UnitController.getById);
+router.post('/', (0, rbac_middleware_js_1.requirePermission)('canAddProperties'), (0, validate_middleware_js_1.validateBody)(property_validator_js_1.createUnitSchema), unit_controller_js_1.UnitController.create);
+router.put('/:id(\\d+)', (0, rbac_middleware_js_1.requirePermission)('canEditProperties'), (0, validate_middleware_js_1.validateBody)(property_validator_js_1.updateUnitSchema), unit_controller_js_1.UnitController.update);
+router.delete('/:id(\\d+)', (0, rbac_middleware_js_1.requirePermission)('canDeleteProperties'), unit_controller_js_1.UnitController.delete);
+exports.default = router;
+//# sourceMappingURL=unit.routes.js.map

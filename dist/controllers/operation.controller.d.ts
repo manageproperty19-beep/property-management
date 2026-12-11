@@ -1,0 +1,30 @@
+import { Request, Response, NextFunction } from 'express';
+export declare class OperationController {
+    static listVendors(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static createVendor(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static updateVendor(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static deleteVendor(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static disburseVendor(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static listServiceCategories(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static createServiceCategory(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static deleteServiceCategory(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static listDepartments(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static createDepartment(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static deleteDepartment(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static listParking(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static createParking(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static assignParking(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static vacateParking(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static deleteParking(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static listVisitors(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static issueVisitorPass(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static checkoutVisitor(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static listStaff(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static createStaff(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static updateStaff(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static toggleStaffShift(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static deleteStaff(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static listBroadcasts(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static publishBroadcast(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static deleteBroadcast(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+}
