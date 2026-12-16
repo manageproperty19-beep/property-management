@@ -20,6 +20,7 @@ const report_routes_js_1 = __importDefault(require("./report.routes.js"));
 const search_routes_js_1 = __importDefault(require("./search.routes.js"));
 const user_controller_js_1 = require("../controllers/user.controller.js");
 const auth_middleware_js_1 = require("../middlewares/auth.middleware.js");
+const rbac_middleware_js_1 = require("../middlewares/rbac.middleware.js");
 const router = (0, express_1.Router)();
 // Master API Aggregator under /api/v1
 router.use('/auth', auth_routes_js_1.default);
@@ -47,5 +48,10 @@ router.get('/managers', auth_middleware_js_1.authenticateToken, user_controller_
 router.post('/managers', auth_middleware_js_1.authenticateToken, user_controller_js_1.UserController.createManager);
 router.put('/managers/:id', auth_middleware_js_1.authenticateToken, user_controller_js_1.UserController.updateManager);
 router.delete('/managers/:id', auth_middleware_js_1.authenticateToken, user_controller_js_1.UserController.deleteManager);
+// Admin Users Management (Strictly Admin-Only)
+router.get('/admins', auth_middleware_js_1.authenticateToken, (0, rbac_middleware_js_1.requireRole)('admin'), user_controller_js_1.UserController.listAdmins);
+router.post('/admins', auth_middleware_js_1.authenticateToken, (0, rbac_middleware_js_1.requireRole)('admin'), user_controller_js_1.UserController.createAdmin);
+router.put('/admins/:id', auth_middleware_js_1.authenticateToken, (0, rbac_middleware_js_1.requireRole)('admin'), user_controller_js_1.UserController.updateAdmin);
+router.delete('/admins/:id', auth_middleware_js_1.authenticateToken, (0, rbac_middleware_js_1.requireRole)('admin'), user_controller_js_1.UserController.deleteAdmin);
 exports.default = router;
 //# sourceMappingURL=index.js.map

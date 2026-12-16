@@ -15,6 +15,7 @@ import reportRoutes from './report.routes.js';
 import searchRoutes from './search.routes.js';
 import { UserController } from '../controllers/user.controller.js';
 import { authenticateToken } from '../middlewares/auth.middleware.js';
+import { requireRole } from '../middlewares/rbac.middleware.js';
 
 const router = Router();
 
@@ -45,5 +46,11 @@ router.get('/managers', authenticateToken, UserController.listManagers);
 router.post('/managers', authenticateToken, UserController.createManager);
 router.put('/managers/:id', authenticateToken, UserController.updateManager);
 router.delete('/managers/:id', authenticateToken, UserController.deleteManager);
+
+// Admin Users Management (Strictly Admin-Only)
+router.get('/admins', authenticateToken, requireRole('admin'), UserController.listAdmins);
+router.post('/admins', authenticateToken, requireRole('admin'), UserController.createAdmin);
+router.put('/admins/:id', authenticateToken, requireRole('admin'), UserController.updateAdmin);
+router.delete('/admins/:id', authenticateToken, requireRole('admin'), UserController.deleteAdmin);
 
 export default router;

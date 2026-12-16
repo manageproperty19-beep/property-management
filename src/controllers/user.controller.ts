@@ -360,4 +360,282 @@ export class UserController {
       return next(error);
     }
   }
+
+  // -------------------- ADMIN USERS MANAGEMENT --------------------
+  private static async getPrimaryAdminId(): Promise<number | null> {
+    const primary = await prisma.user.findFirst({
+      where: { role: 'admin' },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      select: { id: true },
+    });
+    return primary?.id ?? null;
+  }
+
+  static async listAdmins(_req: Request, res: Response, next: NextFunction) {
+    try {
+      const admins = await prisma.user.findMany({
+        where: { role: 'admin' },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          role: true,
+          createdAt: true,
+        },
+      });
+
+      const primaryAdminId = admins[0]?.id ?? null;
+      const deactivatedSet = await AuthService.getDeactivatedEmailSet();
+      const enriched = admins.map((a) => {
+        const isDeactivated = deactivatedSet.has((a.email || '').trim().toLowerCase());
+        return {
+          ...a,
+          isPrimary: a.id === primaryAdminId,
+          status: isDeactivated ? 'Deactivated' : 'Active',
+          archived: isDeactivated,
+        };
+      });
+
+      return sendSuccess(res, enriched);
+    } catch (error) {
+      return next(error);
+    }
+  }
+
+  static async createAdmin(req: Request, res: Response, next: NextFunction) {
+    try {
+      const primaryAdminId = await UserController.getPrimaryAdminId();
+      if (primaryAdminId && req.user?.id !== primaryAdminId) {
+        const err: any = new Error('Only the Primary Admin can add new Admin accounts.');
+        err.statusCode = 403;
+        throw err;
+      }
+
+      const { name, email, phone, password } = req.body;
+      const cleanName = String(name || '').trim();
+      const cleanEmail = String(email || '').trim().toLowerCase();
+      const cleanPassword = String(password || '').trim();
+
+      if (cleanName.length < 2) {
+        const err: any = new Error('Admin full name must be at least 2 characters.');
+        err.statusCode = 400;
+        throw err;
+      }
+      if (!cleanEmail || !cleanEmail.includes('@')) {
+        const err: any = new Error('Valid email address is required.');
+        err.statusCode = 400;
+        throw err;
+      }
+      if (cleanPassword.length < 6) {
+        const err: any = new Error('Please enter a password (minimum 6 characters).');
+        err.statusCode = 400;
+        throw err;
+      }
+
+      const existing = await prisma.user.findUnique({ where: { email: cleanEmail } });
+      if (existing) {
+        const err: any = new Error('An account with this email already exists.');
+        err.statusCode = 409;
+        throw err;
+      }
+
+      const passwordHash = await hashPassword(cleanPassword);
+      const created = await prisma.user.create({
+        data: {
+          name: cleanName,
+          email: cleanEmail,
+          phone: phone ? String(phone).trim() : null,
+          passwordHash,
+          role: 'admin',
+        },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          role: true,
+          createdAt: true,
+        },
+      });
+
+      await prisma.auditLog.create({
+        data: {
+          auditId: `AUD-ADM-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          userId: req.user?.id,
+          userLabel: req.user?.name ? `${req.user.name} (Admin)` : 'Admin',
+          action: 'ADMIN_CREATED',
+          target: `${created.name} (${created.email})`,
+          beforeAfter: 'Created new Admin account with full system access',
+          reason: 'Added by existing administrator',
+        },
+      }).catch(() => {});
+
+      return sendSuccess(res, { ...created, status: 'Active', archived: false }, 'Admin account created successfully', 201);
+    } catch (error) {
+      return next(error);
+    }
+  }
+
+  static async updateAdmin(req: Request, res: Response, next: NextFunction) {
+    try {
+      const primaryAdminId = await UserController.getPrimaryAdminId();
+      if (primaryAdminId && req.user?.id !== primaryAdminId) {
+        const err: any = new Error('Only the Primary Admin can edit or deactivate Admin accounts.');
+        err.statusCode = 403;
+        throw err;
+      }
+
+      const id = parseInt(req.params.id, 10);
+      if (isNaN(id) || id <= 0) {
+        const err: any = new Error('Invalid admin ID.');
+        err.statusCode = 400;
+        throw err;
+      }
+
+      const target = await prisma.user.findUnique({ where: { id } });
+      if (!target || target.role !== 'admin') {
+        const err: any = new Error('Admin user not found.');
+        err.statusCode = 404;
+        throw err;
+      }
+
+      const { name, email, phone, password, status, archived } = req.body;
+      const wantsDeactivate = archived === true || status === 'Deactivated' || status === 'Archived';
+      const wantsActivate = archived === false || status === 'Active';
+
+      if (wantsDeactivate && (req.user?.id === id || id === primaryAdminId)) {
+        const err: any = new Error('The Primary Admin account cannot be deactivated.');
+        err.statusCode = 400;
+        throw err;
+      }
+
+      if (wantsDeactivate) {
+        const allAdmins = await prisma.user.findMany({ where: { role: 'admin' }, select: { id: true, email: true } });
+        const deactivatedSet = await AuthService.getDeactivatedEmailSet();
+        const activeAdmins = allAdmins.filter((a) => !deactivatedSet.has(a.email.toLowerCase()));
+        if (activeAdmins.length <= 1 && activeAdmins.some((a) => a.id === id)) {
+          const err: any = new Error('Cannot deactivate the last active admin account.');
+          err.statusCode = 400;
+          throw err;
+        }
+      }
+
+      const dataToUpdate: any = {};
+      if (name && String(name).trim().length >= 2) dataToUpdate.name = String(name).trim();
+      if (email && String(email).trim().includes('@')) dataToUpdate.email = String(email).trim().toLowerCase();
+      if (phone !== undefined) dataToUpdate.phone = phone ? String(phone).trim() : null;
+      if (password && String(password).trim()) {
+        if (String(password).trim().length < 6) {
+          const err: any = new Error('Password must be at least 6 characters.');
+          err.statusCode = 400;
+          throw err;
+        }
+        dataToUpdate.passwordHash = await hashPassword(String(password).trim());
+      }
+
+      const updated = await prisma.user.update({
+        where: { id },
+        data: dataToUpdate,
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          role: true,
+          createdAt: true,
+        },
+      });
+
+      if (wantsDeactivate) {
+        await AuthService.deactivateUser(updated.email);
+      } else if (wantsActivate) {
+        await AuthService.activateUser(updated.email);
+      }
+
+      const isDeactivated = await AuthService.isUserDeactivated(updated.email);
+
+      await prisma.auditLog.create({
+        data: {
+          auditId: `AUD-ADM-UPD-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          userId: req.user?.id,
+          userLabel: req.user?.name ? `${req.user.name} (Admin)` : 'Admin',
+          action: 'ADMIN_UPDATED',
+          target: `${updated.name} (${updated.email})`,
+          beforeAfter: `Status: ${isDeactivated ? 'Deactivated' : 'Active'}`,
+          reason: 'Updated admin account details',
+        },
+      }).catch(() => {});
+
+      return sendSuccess(
+        res,
+        { ...updated, status: isDeactivated ? 'Deactivated' : 'Active', archived: isDeactivated },
+        'Admin account updated successfully'
+      );
+    } catch (error) {
+      return next(error);
+    }
+  }
+
+  static async deleteAdmin(req: Request, res: Response, next: NextFunction) {
+    try {
+      const primaryAdminId = await UserController.getPrimaryAdminId();
+      if (primaryAdminId && req.user?.id !== primaryAdminId) {
+        const err: any = new Error('Only the Primary Admin can delete Admin accounts.');
+        err.statusCode = 403;
+        throw err;
+      }
+
+      const id = parseInt(req.params.id, 10);
+      if (isNaN(id) || id <= 0) {
+        const err: any = new Error('Invalid admin ID.');
+        err.statusCode = 400;
+        throw err;
+      }
+
+      if (req.user?.id === id || id === primaryAdminId) {
+        const err: any = new Error('The Primary Admin account cannot be deleted.');
+        err.statusCode = 400;
+        throw err;
+      }
+
+      const target = await prisma.user.findUnique({ where: { id } });
+      if (!target || target.role !== 'admin') {
+        const err: any = new Error('Admin user not found.');
+        err.statusCode = 404;
+        throw err;
+      }
+
+      const allAdmins = await prisma.user.findMany({ where: { role: 'admin' }, select: { id: true, email: true } });
+      const deactivatedSet = await AuthService.getDeactivatedEmailSet();
+      const activeAdmins = allAdmins.filter((a) => !deactivatedSet.has(a.email.toLowerCase()));
+      if (activeAdmins.length <= 1 && activeAdmins.some((a) => a.id === id)) {
+        const err: any = new Error('Cannot delete the last active admin account.');
+        err.statusCode = 400;
+        throw err;
+      }
+
+      await prisma.userPermission.deleteMany({ where: { userId: id } }).catch(() => {});
+      await prisma.broadcast.deleteMany({ where: { sentByUserId: id } }).catch(() => {});
+      await prisma.user.delete({ where: { id } });
+      await AuthService.activateUser(target.email);
+
+      await prisma.auditLog.create({
+        data: {
+          auditId: `AUD-ADM-DEL-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+          userId: req.user?.id,
+          userLabel: req.user?.name ? `${req.user.name} (Admin)` : 'Admin',
+          action: 'ADMIN_DELETED',
+          target: `${target.name} (${target.email})`,
+          beforeAfter: 'Admin account removed',
+          reason: 'Deleted by administrator',
+        },
+      }).catch(() => {});
+
+      return sendSuccess(res, { id }, 'Admin account deleted successfully');
+    } catch (error) {
+      return next(error);
+    }
+  }
 }

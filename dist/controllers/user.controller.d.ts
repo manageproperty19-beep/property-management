@@ -9,4 +9,9 @@ export declare class UserController {
     static createManager(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
     static updateManager(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
     static deleteManager(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    private static getPrimaryAdminId;
+    static listAdmins(_req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static createAdmin(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static updateAdmin(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
+    static deleteAdmin(req: Request, res: Response, next: NextFunction): Promise<void | Response<any, Record<string, any>>>;
 }

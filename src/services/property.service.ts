@@ -407,7 +407,9 @@ export class PropertyService {
       await tx.propertyDocument.deleteMany({ where: { propertyId: id } });
 
       // 3. Delete property record
-      return tx.property.delete({ where: { id } });
+      const deleted = await tx.property.delete({ where: { id } });
+      PropertyService.paymentMethodsCache.delete(id);
+      return deleted;
     });
   }
 
