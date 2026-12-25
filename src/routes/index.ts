@@ -13,6 +13,7 @@ import messageRoutes from './message.routes.js';
 import settingsRoutes from './settings.routes.js';
 import reportRoutes from './report.routes.js';
 import searchRoutes from './search.routes.js';
+import uploadRoutes from './upload.routes.js';
 import { UserController } from '../controllers/user.controller.js';
 import { authenticateToken } from '../middlewares/auth.middleware.js';
 import { requireRole } from '../middlewares/rbac.middleware.js';
@@ -36,6 +37,7 @@ router.use('/messages', messageRoutes);
 router.use('/settings', settingsRoutes);
 router.use('/reports', reportRoutes);
 router.use('/search', searchRoutes);
+router.use('/uploads', uploadRoutes);
 
 // Owners and Managers Directories
 router.get('/owners', authenticateToken, UserController.listOwners);

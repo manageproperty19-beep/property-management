@@ -265,6 +265,21 @@ class PropertyService {
                 }).catch((err) => console.warn('[PropertyService] parkingStall create error:', err.message));
             }
         }
+        if (Array.isArray(data.documents) && data.documents.length > 0) {
+            for (const doc of data.documents) {
+                if (!doc?.url)
+                    continue;
+                await database_js_1.prisma.propertyDocument.create({
+                    data: {
+                        propertyId: property.id,
+                        name: String(doc.name || 'Property Document'),
+                        fileUrl: String(doc.url),
+                        category: String(doc.category || 'Deed_Insurance'),
+                        uploadedBy: String(doc.uploadedBy || data.manager || data.owner || 'Admin'),
+                    },
+                }).catch((err) => console.warn('[PropertyService] propertyDocument create error:', err.message));
+            }
+        }
         return property;
     }
     static async updateProperty(id, data) {

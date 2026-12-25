@@ -3,7 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.updateUnitSchema = exports.createUnitSchema = exports.updatePropertySchema = exports.createPropertySchema = void 0;
 const zod_1 = require("zod");
 exports.createPropertySchema = zod_1.z.object({
-    name: zod_1.z.string().min(2, 'Property name is required'),
+    name: zod_1.z.string().min(2, 'Property name must be at least 2 characters'),
     type: zod_1.z.string().optional().default('Multi-Family Residential'),
     address: zod_1.z.string().optional().default('123 Main St'),
     city: zod_1.z.string().optional().default('Brooklyn'),

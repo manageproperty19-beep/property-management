@@ -17,7 +17,10 @@ function validateBody(schema) {
                     field: issue.path.join('.'),
                     issue: issue.message,
                 }));
-                return (0, response_js_1.sendError)(res, 'Request validation failed', 400, 'VALIDATION_ERROR', issues);
+                const readable = issues
+                    .map((i) => (i.field ? `${i.field}: ${i.issue}` : i.issue))
+                    .join(', ');
+                return (0, response_js_1.sendError)(res, readable || 'Request validation failed', 400, 'VALIDATION_ERROR', issues);
             }
             return (0, response_js_1.sendError)(res, 'Malformed request body', 400, 'MALFORMED_INPUT');
         }

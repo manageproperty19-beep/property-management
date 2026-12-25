@@ -12,6 +12,10 @@ const envSchema = z.object({
   REFRESH_TOKEN_SECRET: z.string().min(8, 'REFRESH_TOKEN_SECRET must be at least 8 characters'),
   REFRESH_TOKEN_EXPIRES_IN: z.string().default('7d'),
   MANAGER_SPENDING_APPROVAL_CAP: z.string().transform((val) => parseFloat(val)).default('1000'),
+  CLOUDINARY_CLOUD_NAME: z.string().optional().default(''),
+  CLOUDINARY_API_KEY: z.string().optional().default(''),
+  CLOUDINARY_API_SECRET: z.string().optional().default(''),
+  CLOUDINARY_FOLDER: z.string().optional().default('rentlock'),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

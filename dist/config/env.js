@@ -16,6 +16,10 @@ const envSchema = zod_1.z.object({
     REFRESH_TOKEN_SECRET: zod_1.z.string().min(8, 'REFRESH_TOKEN_SECRET must be at least 8 characters'),
     REFRESH_TOKEN_EXPIRES_IN: zod_1.z.string().default('7d'),
     MANAGER_SPENDING_APPROVAL_CAP: zod_1.z.string().transform((val) => parseFloat(val)).default('1000'),
+    CLOUDINARY_CLOUD_NAME: zod_1.z.string().optional().default(''),
+    CLOUDINARY_API_KEY: zod_1.z.string().optional().default(''),
+    CLOUDINARY_API_SECRET: zod_1.z.string().optional().default(''),
+    CLOUDINARY_FOLDER: zod_1.z.string().optional().default('rentlock'),
 });
 const parsedEnv = envSchema.safeParse(process.env);
 if (!parsedEnv.success) {

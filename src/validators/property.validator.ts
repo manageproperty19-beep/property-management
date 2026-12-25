@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const createPropertySchema = z.object({
-  name: z.string().min(2, 'Property name is required'),
+  name: z.string().min(2, 'Property name must be at least 2 characters'),
   type: z.string().optional().default('Multi-Family Residential'),
   address: z.string().optional().default('123 Main St'),
   city: z.string().optional().default('Brooklyn'),

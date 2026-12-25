@@ -88,7 +88,7 @@ model User {
   name          String
   phone         String?
   role          UserRole        @default(manager)
-  avatarUrl     String?
+  avatarUrl     String?         @db.LongText
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @updatedAt
 
@@ -147,7 +147,7 @@ model Property {
   state           String
   zipCode         String
   yearBuilt       Int?
-  imageUrl        String?
+  imageUrl        String?      @db.LongText
   amenities       Json?        // JSON array e.g. ["Elevator", "Gym", "Pool", "EV Charging"]
   accessNotes     String?      @db.Text
 
@@ -465,7 +465,7 @@ model PropertyDocument {
   property        Property     @relation(fields: [propertyId], references: [id], onDelete: Cascade)
   name            String
   category        String       // "Floor Plans", "Inspection Reports", "Insurance"
-  fileUrl         String
+  fileUrl         String       @db.LongText
   uploadedBy      String
 
   createdAt       DateTime     @default(now())

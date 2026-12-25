@@ -18,6 +18,7 @@ const message_routes_js_1 = __importDefault(require("./message.routes.js"));
 const settings_routes_js_1 = __importDefault(require("./settings.routes.js"));
 const report_routes_js_1 = __importDefault(require("./report.routes.js"));
 const search_routes_js_1 = __importDefault(require("./search.routes.js"));
+const upload_routes_js_1 = __importDefault(require("./upload.routes.js"));
 const user_controller_js_1 = require("../controllers/user.controller.js");
 const auth_middleware_js_1 = require("../middlewares/auth.middleware.js");
 const rbac_middleware_js_1 = require("../middlewares/rbac.middleware.js");
@@ -39,6 +40,7 @@ router.use('/messages', message_routes_js_1.default);
 router.use('/settings', settings_routes_js_1.default);
 router.use('/reports', report_routes_js_1.default);
 router.use('/search', search_routes_js_1.default);
+router.use('/uploads', upload_routes_js_1.default);
 // Owners and Managers Directories
 router.get('/owners', auth_middleware_js_1.authenticateToken, user_controller_js_1.UserController.listOwners);
 router.post('/owners', auth_middleware_js_1.authenticateToken, user_controller_js_1.UserController.createOwner);

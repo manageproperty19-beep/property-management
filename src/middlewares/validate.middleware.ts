@@ -13,7 +13,10 @@ export function validateBody(schema: ZodSchema) {
           field: issue.path.join('.'),
           issue: issue.message,
         }));
-        return sendError(res, 'Request validation failed', 400, 'VALIDATION_ERROR', issues);
+        const readable = issues
+          .map((i) => (i.field ? `${i.field}: ${i.issue}` : i.issue))
+          .join(', ');
+        return sendError(res, readable || 'Request validation failed', 400, 'VALIDATION_ERROR', issues);
       }
       return sendError(res, 'Malformed request body', 400, 'MALFORMED_INPUT');
     }
