@@ -22,18 +22,19 @@ export class ReportService {
     const occupiedUnits = units.filter((u) => u.status === 'Occupied').length;
     const occupancyRate = totalUnits > 0 ? Number(((occupiedUnits / totalUnits) * 100).toFixed(1)) : 0;
 
-    let totalBilled = invoices.reduce((s, i) => s + Number(i.amount), 0);
-    let totalCollected = invoices.reduce((s, i) => s + Number(i.paidAmount), 0);
+    const totalBilled = invoices.reduce((s, i) => s + Number(i.amount), 0);
+    const totalCollected = invoices.reduce((s, i) => s + Number(i.paidAmount), 0);
     const totalReceivables = invoices.reduce((s, i) => s + Number(i.balance), 0);
     const totalExpenses = expenses.reduce((s, e) => s + Number(e.amount), 0);
 
-    if (totalBilled === 0 && occupiedUnits > 0) {
-      const activeRent = units
-        .filter((u) => u.status === 'Occupied')
-        .reduce((s, u) => s + Number(u.rentAmount || 0), 0);
-      totalBilled = activeRent;
-      totalCollected = activeRent;
-    }
+    // Expected rent when no invoices exist yet: count as billed/receivable, never as collected
+    const activeRent = totalBilled === 0 && occupiedUnits > 0
+      ? units
+          .filter((u) => u.status === 'Occupied')
+          .reduce((s, u) => s + Number(u.rentAmount || 0), 0)
+      : 0;
+    const effectiveBilled = totalBilled > 0 ? totalBilled : activeRent;
+    const effectiveReceivables = totalBilled > 0 ? totalReceivables : activeRent;
 
     const netOperatingIncome = totalCollected - totalExpenses;
 
@@ -42,9 +43,9 @@ export class ReportService {
       totalUnits,
       occupiedUnits,
       occupancyRate,
-      totalBilled,
+      totalBilled: effectiveBilled,
       totalCollected,
-      totalReceivables,
+      totalReceivables: effectiveReceivables,
       totalExpenses,
       netOperatingIncome,
       activeWorkOrders: tickets,
@@ -68,8 +69,8 @@ export class ReportService {
     return months.map((month) => {
       const monthInv = invoices.filter((i) => i.dueDate && new Date(i.dueDate).toLocaleDateString('en-US', { month: 'short' }) === month);
       const monthExp = expenses.filter((e) => e.date && new Date(e.date).toLocaleDateString('en-US', { month: 'short' }) === month);
-      const billed = monthInv.length > 0 ? monthInv.reduce((s, i) => s + Number(i.amount), 0) : monthlyActiveRent;
-      const collected = monthInv.length > 0 ? monthInv.reduce((s, i) => s + Number(i.paidAmount), 0) : monthlyActiveRent;
+      const billed = monthInv.length > 0 ? monthInv.reduce((s, i) => s + Number(i.amount), 0) : 0;
+      const collected = monthInv.reduce((s, i) => s + Number(i.paidAmount), 0);
       const expTotal = monthExp.reduce((s, e) => s + Number(e.amount), 0);
 
       return {
